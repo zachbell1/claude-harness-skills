@@ -1,0 +1,9 @@
+.DS_Store
+*.log
+__pycache__/
+*.pyc
+.venv/
+# never commit a real (personal) registry or runtime state if testing in-tree
+claude/state/project-registry.json
+claude/.pickup-hints/
+claude/sessions/

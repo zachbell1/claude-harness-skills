@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "last_updated": "2026-01-01",
+  "_comment": "Starter registry. Add one entry per project you work on. The intro/outro skills fuzzy-match the project you name against slug + keywords, and use 'path' for all git operations. 'parent'/'children' are only for monorepos with sub-projects; leave parent null and children [] otherwise. Delete this _comment and the example below once you've added your own.",
+  "projects": {
+    "example-project": {
+      "path": "~/code/example-project",
+      "initiative": "default",
+      "parent": null,
+      "children": [],
+      "keywords": ["example", "demo", "sample app"],
+      "scoped_agents": [],
+      "status": "active"
+    }
+  }
+}

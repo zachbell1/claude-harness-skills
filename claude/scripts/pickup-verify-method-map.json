@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "description": "Normalized method namespace for outro Step 5.5 verification (Phase 1 + Phase 2). Both script-trace methods and supplemental (model-supplied) methods map to a closed set of normalized names. The engine uses normalized names — not raw method strings — to enforce R1/R2/R3 distinctness across the trace and supplemental files.",
+  "spec_ref": "~/.claude/docs/outro-design.md",
+  "updates_require": "Codex review",
+  "normalized": {
+    "read": {
+      "script_trace": ["path-existence", "referenced-file-read"],
+      "supplemental": ["model-Read"]
+    },
+    "grep": {
+      "script_trace": ["repo-grep"],
+      "supplemental": ["model-Grep"]
+    },
+    "git-history": {
+      "script_trace": ["git-log-keyword", "git-log-path", "git-show-recent"],
+      "supplemental": ["model-git-log", "model-git-show"]
+    },
+    "repo-state": {
+      "script_trace": ["repo-state"],
+      "supplemental": ["model-git-status", "model-git-diff"]
+    },
+    "ob": {
+      "script_trace": ["ob-search"],
+      "supplemental": ["model-OB-deep-search", "model-OB-search-thoughts"]
+    },
+    "obsidian": {
+      "script_trace": ["obsidian-qmd"],
+      "supplemental": ["model-vault-MCP", "model-qmd"]
+    }
+  }
+}

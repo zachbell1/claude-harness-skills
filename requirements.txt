@@ -1,0 +1,3 @@
+# Python dependencies for the harness engine (pickup-verify.py).
+# Everything else in the three scripts is standard library.
+httpx>=0.27

@@ -1,0 +1,184 @@
+{
+  "version": 4,
+  "updated": "2026-06-11",
+  "doc": "R1 advisory recommendation table (token-economics M5). Maps task classes to model tiers. STRICTLY ADVISORY — no consumer may mutate dispatch, models, hooks, or configs from this file; enforcement requires separately approved scope. Adherence telemetry compares ledger effective_model against recommended_models per class via the match blocks. Tier definitions recover the retired router's 4-tier shape (cb24c5f); prices are list-equivalents from the agent-report price table. Human rendering + evidence: ~/.claude/docs/planning/token-economics/r1-recommendation-table.md.",
+  "cost_basis": "v2 rows are $/MTok rate-based. Token volume is not model-invariant (verbosity, reasoning-token billing, retries) — the would-have-saved report must price counterfactuals as list-$ per completed task per class (empirical from ledgers where both models ran the class; rate-based estimates flagged). Cross-provider comparisons in dollars only, never tokens.",
+  "evidence_note": "status_vs_current 'compliant' = no gate failures observed, NOT no-quality-cost: in-house gates measure sufficiency without a counterfactual, and judges are same-family Claude models. Quality-sensitive classes carry pending_counterfactual until the M5 quality leg (head-to-head + cross-family judging) validates the tier. Binary classes (verify-mechanical) are exempt — PASS/FAIL is the right measure there.",
+  "match_note": "match.agent_in may include BUILT-IN agent types with no ~/.claude/agents/*.md file (Explore, Plan, general-purpose, claude, statusline-setup) and plugin types (codex:codex-rescue) — all are valid ledger agent values. Entries that never appear in the ledger are inert; the failure mode to watch is the reverse (ledger agent names missing from every match block).",
+  "price_table": {
+    "claude_cached": "2026-05-26",
+    "openai_cached": "2026-06-10",
+    "list_per_mtok": {
+      "claude-fable-5": { "input": 10.0, "output": 50.0 },
+      "claude-opus-4-8": { "input": 5.0, "output": 25.0 },
+      "claude-sonnet-4-6": { "input": 3.0, "output": 15.0 },
+      "claude-haiku-4-5": { "input": 1.0, "output": 5.0 },
+      "gpt-5.5": { "input": 5.0, "output": 30.0, "cached_input": 0.5 }
+    },
+    "cache_note": "Claude: cache read 0.1x input; cache write 1.25x (5m TTL) / 2x (1h TTL). OpenAI: no cache-write charge."
+  },
+  "tiers": {
+    "frontier": {
+      "primary": "claude-opus-4-8",
+      "escalation": "claude-fable-5",
+      "use_for": "Architecture, complex reasoning, research analysis, multi-project orchestration",
+      "note": "fable-5 prices input+cache at 2x opus-4-8 and output at 2x — reserve for work that genuinely needs the capability delta; opus-4-8 is the price-efficient frontier default (M4 memo Lever 3)"
+    },
+    "coding": {
+      "primary": "claude-sonnet-4-6",
+      "fallback": "claude-haiku-4-5",
+      "use_for": "Implementation, code review, judge/eval work, agent workers"
+    },
+    "fast": {
+      "primary": "claude-haiku-4-5",
+      "use_for": "Classification, mechanical verification, data extraction, bounded searches"
+    },
+    "independent": {
+      "primary": "gpt-5.5",
+      "via": "Codex CLI subscription (lane wrappers pinned sonnet on the CC side)",
+      "use_for": "Cross-model verification, adversarial review, second opinion"
+    }
+  },
+  "task_classes": [
+    {
+      "id": "review-code",
+      "description": "Code + Python review after edits (auto-silent dispatch)",
+      "tier": "coding",
+      "recommended_models": ["claude-sonnet-4-6"],
+      "dispatch_param": "sonnet",
+      "match": { "ledger": "agent-runs", "agent_in": ["code-reviewer", "python-reviewer"] },
+      "rationale": "Checklist-driven review; current pins already comply. Counterfactual first read 2026-06-11 (model_h2h review-code-001, n=3, blind GPT-5.5 judge): opus-4-8 recall 8/8 all runs vs sonnet 6-7/8 — gap is P3-tail only (tz-naive timestamp 3x, concurrency race 1x); every P1/P2 caught by both in 2 of 3 runs; sonnet 0 false positives vs opus 2; opus 1.75x $/task ($0.415 vs $0.237, output 2.4x longer). Verdict: keep sonnet — P3-tail completeness does not justify 1.75x on n=3/single fixture; expand task bank before any placement change",
+      "status_vs_current": "compliant (counterfactual_first_read 2026-06-11 — quality-counterfactual-first-read.md; remaining quality-sensitive classes still pending_counterfactual)"
+    },
+    {
+      "id": "review-security",
+      "description": "Security review of auth/input/API/DB-touching changes",
+      "tier": "frontier",
+      "recommended_models": ["claude-opus-4-8", "claude-fable-5", "inherit"],
+      "dispatch_param": "inherit (omit model param)",
+      "match": { "ledger": "agent-runs", "agent_in": ["security-reviewer"] },
+      "rationale": "auto-dispatch.md mandates full model capability for security; high-stakes misses cost more than the tokens ($7.45/7d total subagent opus spend)",
+      "status_vs_current": "DISCREPANCY — agents/security-reviewer.md pins model: sonnet, contradicting the auto-dispatch rule; resolve pin separately (agent edit + manifest check, outside R1 scope)"
+    },
+    {
+      "id": "verify-mechanical",
+      "description": "Mechanical verification and archival: change-verifier, doc-updater, outro-archive",
+      "tier": "fast",
+      "recommended_models": ["claude-haiku-4-5"],
+      "dispatch_param": "haiku",
+      "match": { "ledger": "agent-runs", "agent_in": ["change-verifier", "doc-updater", "outro-archive", "statusline-setup"] },
+      "rationale": "Deterministic checklists against live state — binary class where PASS/FAIL is the right measure (quality above passing barely exists); haiku shows no gate failures (change-verifier PASS records). Largest subagent run-count class — 23/55 runs in the 06-10 24h window",
+      "status_vs_current": "compliant"
+    },
+    {
+      "id": "explore-search",
+      "description": "Bounded exploration, fan-out searches, mechanical multi-step work (Explore, general-purpose)",
+      "tier": "fast",
+      "recommended_models": ["claude-haiku-4-5", "claude-sonnet-4-6"],
+      "dispatch_param": "haiku (mechanical) / sonnet (needs judgment) — NEVER omit",
+      "match": { "ledger": "agent-runs", "agent_in": ["Explore", "general-purpose", "claude", "claude-code-guide"] },
+      "rationale": "Omitted model param inherits the parent session model — inherit rows priced at fable-5 were the most expensive per-token subagent class in the 7d window ($12.01 / 2.5M tokens vs haiku $11.81 / 57.7M)",
+      "status_vs_current": "partial — auto-dispatch General Rules already say this; 6 inherit runs in the 06-10 24h window show it is not yet habit"
+    },
+    {
+      "id": "plan-architecture",
+      "description": "Planning, architecture, system design (planner, architect, Plan)",
+      "tier": "frontier",
+      "recommended_models": ["claude-opus-4-8", "inherit"],
+      "dispatch_param": "opus",
+      "match": { "ledger": "agent-runs", "agent_in": ["planner", "architect", "Plan"] },
+      "rationale": "Design quality compounds downstream; frontier reasoning justified. Current opus pins comply",
+      "status_vs_current": "compliant"
+    },
+    {
+      "id": "implement",
+      "description": "Bounded implementation: build fixes, TDD, refactoring, workflow builds",
+      "tier": "coding",
+      "recommended_models": ["claude-sonnet-4-6"],
+      "dispatch_param": "sonnet",
+      "match": { "ledger": "agent-runs", "agent_in": ["build-error-resolver", "tdd-guide", "refactor-cleaner", "n8n-workflow-builder"] },
+      "rationale": "Well-scoped implementation with clear acceptance criteria; no gate failures observed on sonnet across the fleet. Quality-sensitive: pass-but-worse is invisible to gates — pending M5 quality leg",
+      "status_vs_current": "compliant (pending_counterfactual)"
+    },
+    {
+      "id": "eval-synthesis",
+      "description": "Verification gates and synthesis: reality-checker, behavioral-critic, feedback-synthesizer",
+      "tier": "coding",
+      "recommended_models": ["claude-sonnet-4-6"],
+      "dispatch_param": "sonnet",
+      "match": { "ledger": "agent-runs", "agent_in": ["reality-checker", "behavioral-critic", "feedback-synthesizer"] },
+      "rationale": "Structured evaluation against evidence; no gate failures observed on coding tier. Judgment-heavy: same-family judging limits what gates can see — pending M5 quality leg",
+      "status_vs_current": "compliant (pending_counterfactual)"
+    },
+    {
+      "id": "domain-advisory",
+      "description": "Domain reasoning agents: financial-advisor, ue-content-planner",
+      "tier": "frontier",
+      "recommended_models": ["claude-opus-4-8"],
+      "dispatch_param": "opus",
+      "match": { "ledger": "agent-runs", "agent_in": ["financial-advisor", "ue-content-planner"] },
+      "rationale": "High-stakes domain judgment (money, strategy); current opus pins comply",
+      "status_vs_current": "compliant"
+    },
+    {
+      "id": "content-production",
+      "description": "Content/marketing production: content-creator, seo-specialist, social/linkedin, ue-brand-reviewer",
+      "tier": "coding",
+      "recommended_models": ["claude-sonnet-4-6"],
+      "dispatch_param": "sonnet",
+      "match": { "ledger": "agent-runs", "agent_in": ["content-creator", "seo-specialist", "social-media-strategist", "linkedin-content-creator", "ue-brand-reviewer"] },
+      "rationale": "Template- and voice-guided production; no gate failures observed on coding tier. Generative class — pending M5 quality leg",
+      "status_vs_current": "compliant (pending_counterfactual)"
+    },
+    {
+      "id": "codex-lane-wrapper",
+      "description": "CC-side wrappers for Codex lanes (codex-verify/adversarial/implement/alt-plan, codex-rescue)",
+      "tier": "coding",
+      "recommended_models": ["claude-sonnet-4-6"],
+      "dispatch_param": "sonnet (pinned in frontmatter since 407ca0e)",
+      "match": { "ledger": "agent-runs", "agent_in": ["codex-verify", "codex-adversarial", "codex-implement", "codex-alt-plan", "codex:codex-rescue"] },
+      "rationale": "Thin Bash wrappers — intelligence is GPT-side; pre-pin baseline was ~5.2M opus tokens/7d for prompt assembly",
+      "status_vs_current": "compliant"
+    },
+    {
+      "id": "cross-model-review",
+      "description": "GPT-side Codex review/implementation work (independent tier)",
+      "tier": "independent",
+      "recommended_models": ["gpt-5.5"],
+      "dispatch_param": "n/a (Codex CLI routes internally)",
+      "match": { "ledger": "codex", "lane_in": ["Claude Code", "codex_cli_rs"] },
+      "rationale": "Cross-model independence is the point; subscription-covered. Measured $41.17/7d (24.2M tokens), 99.9% CC-invoked review lanes",
+      "status_vs_current": "compliant"
+    },
+    {
+      "id": "session-interactive-frontier",
+      "description": "Interactive main-loop sessions doing frontier work (architecture, research, multi-file features, orchestration)",
+      "tier": "frontier",
+      "recommended_models": ["claude-opus-4-8", "claude-fable-5"],
+      "dispatch_param": "/model opus-4.8 default; fable-5 when the capability delta is needed",
+      "match": { "ledger": "main-loop", "session_kind": "interactive" },
+      "rationale": "Main loop = 94.6% of ecosystem spend ($2,350/7d of $2,483). fable-5 doubles input/cache/output list cost vs opus-4-8: the 06-10 default flip put 373M tokens (~$885) on fable-5 in one day. Advisory: default to opus-4-8; escalate to fable-5 deliberately, not by default (M4 memo Lever 3)",
+      "status_vs_current": "divergent — current saved default is fable-5 (user /model choice 2026-06-10); would-have-saved report will quantify the delta"
+    },
+    {
+      "id": "session-interactive-routine",
+      "description": "Interactive sessions doing bounded routine work (config tweaks, single-file fixes, lookups)",
+      "tier": "coding",
+      "recommended_models": ["claude-sonnet-4-6", "claude-opus-4-8"],
+      "dispatch_param": "/model sonnet for known-light sessions; or stay frontier and delegate heavy reads to subagents",
+      "match": { "ledger": "main-loop", "session_kind": "interactive-light" },
+      "rationale": "Session model is session-scoped, so per-task routing inside a session = delegation discipline (M4 memo Lever 2: subagent delegation measured near-free on cache); switching the whole session down only pays when the session is known-light upfront",
+      "status_vs_current": "advisory-only — no measurable class boundary yet; adherence telemetry will need a session classifier or skip this class in v1"
+    },
+    {
+      "id": "session-headless-loop",
+      "description": "Headless claude -p one-shots (loops fleet, hooks, automation)",
+      "tier": "fast",
+      "recommended_models": ["claude-haiku-4-5", "claude-sonnet-4-6"],
+      "dispatch_param": "--model haiku (classification/extraction) / --model sonnet (judge/review) — always explicit, never inherit the saved default",
+      "match": { "ledger": "main-loop", "session_kind": "headless-one-shot" },
+      "rationale": "Headless sessions inherit the interactive default model: 82 one-message sessions in ~/scripts + ~/.claude ran on fable-5 on 2026-06-10 after the default flip (~4.4M tokens at 2x opus rates for work that previously ran cheaper). Applying --model flags to loop invocations is a separate scoped change; this entry is the recommendation",
+      "status_vs_current": "divergent — loops do not pass explicit --model and ride the saved default"
+    }
+  ]
+}
