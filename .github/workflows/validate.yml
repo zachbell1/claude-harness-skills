@@ -1,0 +1,57 @@
+name: validate
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4 (pinned)
+
+      - name: Shell syntax
+        run: bash -n setup.sh
+
+      - name: Python syntax
+        run: |
+          set -e
+          for f in $(git ls-files 'claude/scripts/*.py'); do
+            python3 -m py_compile "$f"
+          done
+          echo "python syntax ok"
+
+      - name: JSON validity
+        run: |
+          set -e
+          for f in $(git ls-files '*.json'); do
+            python3 -m json.tool "$f" > /dev/null
+          done
+          echo "json ok"
+
+      - name: Skill frontmatter
+        run: |
+          python3 - <<'PYEOF'
+          import pathlib, re, sys
+          bad = []
+          for p in pathlib.Path('claude/skills').rglob('SKILL.md'):
+              t = p.read_text(encoding='utf-8')
+              m = re.match(r'^---\n(.*?)\n---\n', t, re.S)
+              if not m or 'name:' not in m.group(1) or 'description:' not in m.group(1):
+                  bad.append(str(p))
+          if bad:
+              print('Missing/invalid frontmatter:'); [print(' ', b) for b in bad]; sys.exit(1)
+          print('skill frontmatter ok')
+          PYEOF
+
+      - name: Credential prefix scan
+        run: |
+          if git grep -nE '(sk-ant-[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9]{32,}|ghp_[A-Za-z0-9]{36}|gho_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|AKIA[0-9A-Z]{16}|lin_api_[A-Za-z0-9]{20,})'; then
+            echo '::error::credential-shaped string found in tree'
+            exit 1
+          fi
+          echo "secret scan clean"
